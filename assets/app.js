@@ -486,7 +486,11 @@ function render(){
   state.candidate=candPool.find(r=>!r.hidden)||candPool[0]||null;
   const labelled=inView.filter(r=>!r.hidden)
     .map(r=>({r,score:r.elev+Math.min(9,r.p[2]/110)-r.distKm*0.12}))
-    .sort((a,b)=>b.score-a.score).slice(0,12).map(o=>o.r);
+    .sort((a,b)=>b.score-a.score).slice(0,12).map(o=>o.r)
+    /* Nearer peaks' labels on top: render nearest first so it keeps its
+       natural position in the overlap-lift pass, and give it the highest
+       z-index below. Selection (which 12 show) stays prominence-based. */
+    .sort((a,b)=>a.distKm-b.distKm);
   const rect=stage.getBoundingClientRect();
   const placed=[];
   labelPool.forEach((slot,i)=>{
@@ -512,6 +516,8 @@ function render(){
     const half=slot.lab.offsetWidth/2+4;
     slot.lab.style.left=Math.min(Math.max(px,half),rect.width-half)+"px";
     slot.lab.style.top=Math.max(88,py-13-lift)+"px";
+    slot.lab.style.zIndex=String(20-i); /* nearest (i=0) highest */
+    slot.dot.style.zIndex=String(8);
     slot.lab._row=row;
   });
   if(state.mode==="manual") drawSkyline(rows);
@@ -1501,7 +1507,9 @@ $("snapshotBtn").addEventListener("click",async()=>{
       ctx.strokeStyle="rgba(255,122,26,0.95)"; ctx.lineWidth=4; ctx.stroke();
     }
     ctx.textAlign="center";
-    for(const slot of labelPool){
+    /* labelPool is nearest-first; draw farthest first so nearer labels
+       end up on top in the snapshot too. */
+    for(const slot of [...labelPool].reverse()){
       if(!slot.lab._row||slot.lab.style.display==="none") continue;
       const row=slot.lab._row, {x,y}=project(row);
       const px=x*cv.width, py=y*cv.height;
