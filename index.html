@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant" class="fs-m">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://s3.amazonaws.com; connect-src 'self' https://data.weather.gov.hk https://s3.amazonaws.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="香港山峰辨認：用手機相機、GPS 位置同指南針方向，辨認 245 座香港山峰，中英文介面。Hong Kong Peak Identifier: point your phone camera at a peak and learn its name, using GPS position and compass heading. Bilingual Chinese/English." />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#0b1418" />
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>香港山峰辨認 · Hong Kong Peak Identifier</title>
+<link rel="preload" href="assets/style.css?v=20261225a" as="style" />
+<link rel="stylesheet" href="assets/style.css?v=20261225a" />
+<link rel="preload" href="assets/app.js?v=20261225a" as="script" />
+<script src="assets/app.js?v=20261225a" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="seg" role="group" aria-label="Language">
+      <button id="langZh" aria-pressed="true">中文</button>
+      <button id="langEn" aria-pressed="false">English</button>
+    </div>
+    <div class="seg" role="group" id="fontSeg" aria-label="Font size">
+      <button data-fs="s" aria-pressed="false">小</button>
+      <button data-fs="m" aria-pressed="true">中</button>
+      <button data-fs="l" aria-pressed="false">大</button>
+    </div>
+    <span class="spacer"></span>
+    <button id="helpBtn"></button>
+  </div>
+
+  <div class="stage" id="stage" data-mode="idle">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas class="sky" id="sky"></canvas>
+    <img class="photo" id="photoImg" alt="" />
+    <canvas class="freeze" id="freezeCanvas"></canvas>
+    <canvas class="skyline" id="skylineCanvas"></canvas>
+    <div class="idle-msg">
+      <div class="big" id="idleBig"></div>
+      <div id="idleSub"></div>
+    </div>
+    <div class="hud" id="hud"></div>
+    <div id="sunLayer"></div>
+    <div id="labelLayer"></div>
+    <div class="crosshair"><span class="dot"></span></div>
+    <div class="guide-bar" id="guideBar">
+      <span class="arrow" id="guideArrow"></span>
+      <span id="guideText"></span>
+      <button id="guideClear"></button>
+    </div>
+    <div class="compass-strip" id="compassStrip"></div>
+  </div>
+
+  <div class="start-row">
+    <button class="primary" id="startBtn"></button>
+    <button id="manualBtn"></button>
+    <label class="file-label" for="photoInput" id="photoLabel"></label>
+    <input type="file" id="photoInput" accept="image/jpeg,image/*" />
+    <button id="freezeBtn" class="hidden" aria-pressed="false"></button>
+    <button id="snapshotBtn" class="hidden"></button>
+  </div>
+  <div class="perm-row" id="permRow"></div>
+  <div class="feedback" id="feedback" role="status"></div>
+
+  <section class="card candidate hidden" id="candidateCard">
+    <h2 id="candidateTitle"></h2>
+    <div class="name" id="candidateName"></div>
+    <div class="meta" id="candidateMeta"></div>
+    <div class="row">
+      <button id="calibrateBtn" class="hidden"></button>
+    </div>
+  </section>
+
+  <section class="card detail hidden" id="detailCard">
+    <div class="name" id="detailName"></div>
+    <div class="meta" id="detailMeta"></div>
+    <div class="row">
+      <a class="btn" id="detailMap" target="_blank" rel="noopener"></a>
+      <button id="detailGuide"></button>
+      <button id="detailCalibrate"></button>
+      <button id="detailClose"></button>
+    </div>
+  </section>
+
+  <div class="controls">
+    <div class="ctl hidden" id="manualCtl">
+      <label><span id="presetLabel"></span></label>
+      <div class="row">
+        <select id="presetSel"></select>
+        <button id="useLocBtn"></button>
+      </div>
+      <label style="margin-top:.6rem"><span id="headingLabel"></span><b id="headingVal"></b></label>
+      <input type="range" id="headingSlider" min="0" max="359" step="1" value="180" />
+    </div>
+    <div class="ctl">
+      <h2 id="searchTitle"></h2>
+      <input type="search" id="searchInput" autocomplete="off" />
+      <ul class="search-results" id="searchResults"></ul>
+      <p class="note" id="searchNote" style="margin:.45rem 0 0"></p>
+    </div>
+    <div class="ctl">
+      <label><span id="rangeLabel"></span></label>
+      <div class="seg" id="rangeSeg" role="group">
+        <button data-range="5" aria-pressed="false">5 km</button>
+        <button data-range="10" aria-pressed="false">10 km</button>
+        <button data-range="20" aria-pressed="true">20 km</button>
+        <button data-range="40" aria-pressed="false">40 km</button>
+      </div>
+      <label style="margin-top:.6rem"><span id="fovLabel"></span><b id="fovVal"></b></label>
+      <input type="range" id="fovSlider" min="40" max="90" step="1" value="62" />
+      <label style="margin-top:.4rem"><span id="zoomLabel"></span><b id="zoomVal"></b></label>
+      <input type="range" id="zoomSlider" min="1" max="1" step="0.1" value="1" disabled />
+      <p class="note" id="zoomNote" style="margin:.2rem 0 0"></p>
+    </div>
+    <div class="ctl">
+      <label><span id="filterLabel"></span></label>
+      <div class="toggle-row">
+        <button id="famousBtn" aria-pressed="false"></button>
+      </div>
+      <label style="margin-top:.6rem"><span id="minHeightLabel"></span></label>
+      <div class="seg" id="minHeightSeg" role="group">
+        <button data-mh="0" aria-pressed="true"></button>
+        <button data-mh="200" aria-pressed="false">≥200m</button>
+        <button data-mh="400" aria-pressed="false">≥400m</button>
+        <button data-mh="600" aria-pressed="false">≥600m</button>
+      </div>
+      <p class="note" id="filterNote" style="margin:.45rem 0 0"></p>
+    </div>
+    <div class="ctl">
+      <label><span id="offsetLabel"></span><b id="offsetVal"></b></label>
+      <div class="row">
+        <button id="offsetMinus" aria-label="-1 degree">−1°</button>
+        <button id="offsetPlus" aria-label="+1 degree">+1°</button>
+        <button id="offsetReset"></button>
+      </div>
+      <p class="note" id="offsetNote" style="margin:.45rem 0 0"></p>
+    </div>
+    <div class="ctl">
+      <h2 id="viewTitle"></h2>
+      <div class="toggle-row">
+        <button id="skylineBtn" aria-pressed="false"></button>
+        <button id="sunBtn" aria-pressed="true"></button>
+        <button id="voiceBtn" aria-pressed="false"></button>
+      </div>
+      <p class="note" id="skylineNote" style="margin:.5rem 0 0"></p>
+      <div class="kv" id="sunInfo" style="margin-top:.4rem"></div>
+    </div>
+    <div class="ctl">
+      <h2 id="weatherTitle"></h2>
+      <div class="kv" id="weatherInfo"></div>
+      <div class="row" style="margin-top:.5rem">
+        <button id="weatherBtn"></button>
+      </div>
+    </div>
+    <div class="ctl">
+      <h2 id="panoTitle"></h2>
+      <div class="row">
+        <button id="panoBtn" aria-pressed="false"></button>
+        <button id="panoShare" class="hidden"></button>
+        <button id="panoClear" class="hidden"></button>
+      </div>
+      <p class="note" id="panoNote" style="margin:.45rem 0 0"></p>
+      <ul class="peak-list" id="panoList"></ul>
+    </div>
+    <div class="ctl">
+      <label><span id="statusLabel"></span></label>
+      <div class="note" id="statusText"></div>
+    </div>
+  </div>
+
+  <section class="card hidden" id="listCard">
+    <h2 id="listTitle"></h2>
+    <ul class="peak-list" id="peakList"></ul>
+    <p class="note" id="listEmpty"></p>
+  </section>
+
+  <p class="note" id="privacyNote"></p>
+  <p class="note" id="dataNote"></p>
+</div>
+
+<dialog id="helpDialog">
+  <div id="helpBody"></div>
+  <form method="dialog" style="margin-top:1rem"><button class="primary" id="helpClose" style="width:100%"></button></form>
+</dialog>
+</body>
+</html>
