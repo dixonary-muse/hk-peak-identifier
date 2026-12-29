@@ -3,7 +3,7 @@
    inside app.js) so the installed PWA opens offline. Cross-origin requests
    (HKO visibility, terrain tiles) are network-only so weather is never
    served stale and the skyline never uses a stale outline as current. */
-var CACHE = "hk-peak-identifier-v20261225c";
+var CACHE = "hk-peak-identifier-v20261229a";
 var SHELL = [
   "./",
   "./index.html",
@@ -26,7 +26,8 @@ self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (key) {
-        return key === CACHE ? null : caches.delete(key);
+        return key.indexOf("hk-peak-identifier-") === 0 && key !== CACHE
+          ? caches.delete(key) : null;
       }));
     }).then(function () { return self.clients.claim(); })
   );
