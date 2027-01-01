@@ -18,7 +18,7 @@ Point your phone camera at a mountain and learn its name, from your GPS position
 - **全景掃描**：轉一圈收集中央對正過嘅山，出清單複製／分享
 - **語音讀名**：中央對正邊座就讀出山名（廣東話／英文）
 - **影低畫面**連標籤儲存／分享；手動模式（預設觀景點）同揀相片（讀 EXIF 位置）做後備
-- **中英文介面**、**字體大小**小／中／大、**使用說明**；設定記喺呢部裝置
+- **中英文介面**、**字體大小**小／中／大、**使用說明**；設定記喺呢部裝置，語言同字體選擇同其他 Dixonary GitHub 小工具共用
 - **PWA**：可安裝到主畫面，山峰目錄離線可用（能見度同地形數據需要網絡，唔會顯示過期數據）
 
 - **Live identification**: peak name, height and distance labels over the camera view, with a confidence card for the peak closest to the centre
@@ -31,7 +31,7 @@ Point your phone camera at a mountain and learn its name, from your GPS position
 - **Panorama scan**: turn 360° to collect centred peaks into a list you can copy or share
 - **Voice readout**: speaks the centred peak's name (Cantonese / English)
 - **Capture the view** with labels to save/share; manual viewpoint mode and photo (EXIF) mode as fallbacks
-- **Chinese/English UI**, **font size** small/medium/large, **Help guide**; settings remembered on this device
+- **Chinese/English UI**, **font size** small/medium/large, **Help guide**; settings remembered on this device, with language and font-size choices shared with the other Dixonary GitHub mini apps
 - **PWA**: installable to the home screen, peak catalogue works offline (visibility and terrain need a connection and are never shown stale)
 
 ## 備註 · Notes
