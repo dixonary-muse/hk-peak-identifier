@@ -114,7 +114,7 @@ const T = {
     camFail:"開唔到相機。你仍然可以用手動模式或者揀相片辨認。",
     district:"地區", park:"郊野公園／一帶", summitCoord:"山頂座標",
     offsetFromCentre:"同畫面中央相差約", degrees:"°",
-    settingsNote:"設定（語言、字體、校準、視角、範圍、篩選、疊加開關）會記喺呢部裝置，下次開返仲喺度；如果呢個環境唔俾儲存，就只記今次。",
+    settingsNote:"設定（校準、視角、範圍、篩選、疊加開關）會記喺呢部裝置，下次開返仲喺度；語言同字體選擇會同其他 Dixonary GitHub 小工具共用。如果呢個環境唔俾儲存，就只記今次。",
     helpTitle:"使用說明",
     helpBody:`
       <h3>點樣開始</h3>
@@ -150,7 +150,7 @@ const T = {
         <li>大廈、樹木同前面嘅山會遮住後面嘅山；被遮嘅山會喺清單標明「可能被前面嘅山遮住」。</li>
         <li>冇高度數據嗰陣會當你喺海平面，標籤上下位置可能有少少偏差。</li>
         <li>13 座較冷門嘅山查唔到可靠英文名，英文模式會顯示中文名。</li>
-        <li>設定會記喺呢部裝置（瀏覽器儲存）；如果環境唔俾儲存，就只記今次使用期間。GitHub 公開版可以加到主畫面離線開（天氣同地形數據需要網絡）。</li>
+        <li>設定會記喺呢部裝置（瀏覽器儲存），語言同字體選擇會同其他 Dixonary GitHub 小工具共用；如果環境唔俾儲存，就只記今次使用期間。GitHub 公開版可以加到主畫面離線開（天氣同地形數據需要網絡）。</li>
       </ul>
       <h3>影低畫面</h3>
       <p>撳「影低呢個畫面」會將相機畫面連山名標籤合成一張相，可以經分享表儲存或者傳送俾朋友。</p>`,
@@ -241,7 +241,7 @@ const T = {
     camFail:"Could not open the camera. Manual mode and photo identification still work.",
     district:"District", park:"Country park / area", summitCoord:"Summit coordinates",
     offsetFromCentre:"About", degrees:"° from screen centre",
-    settingsNote:"Settings (language, font size, calibration, field of view, range, filters, overlays) are remembered on this device; if this environment blocks storage, they last for this session only.",
+    settingsNote:"Settings (calibration, field of view, range, filters, overlays) are remembered on this device; language and font-size choices are shared with the other Dixonary GitHub mini apps. If this environment blocks storage, they last for this session only.",
     helpTitle:"Help",
     helpBody:`
       <h3>Getting started</h3>
@@ -277,7 +277,7 @@ const T = {
         <li>Buildings, trees and nearer mountains can hide peaks behind them; those are marked "may be hidden behind nearer peaks" in the list.</li>
         <li>Without altitude data you are assumed to be at sea level, so labels may sit slightly high or low.</li>
         <li>13 obscure peaks have no verifiable English name and show Chinese in English mode.</li>
-        <li>Settings are remembered on this device (browser storage); if the environment blocks storage, they last for the session only. The GitHub public version can be added to the home screen and opens offline (weather and terrain still need a connection).</li>
+        <li>Settings are remembered on this device (browser storage), and language and font-size choices are shared with the other Dixonary GitHub mini apps; if the environment blocks storage, they last for the session only. The GitHub public version can be added to the home screen and opens offline (weather and terrain still need a connection).</li>
       </ul>
       <h3>Capturing the view</h3>
       <p>“Capture this view” composites the camera image with the peak labels into one picture you can save or share.</p>`,
@@ -337,10 +337,15 @@ function loadSettings(){
   try{
     const raw=localStorage.getItem(SETTINGS_KEY);
     storageOk=true;
-    if(!raw) return;
-    const s=JSON.parse(raw);
-    if(s.lang==="zh"||s.lang==="en") state.lang=s.lang;
-    if(["s","m","l"].includes(s.fs)) state.fs=s.fs;
+    const s=raw ? JSON.parse(raw) : {};
+    const sharedLang=localStorage.getItem("dixonary-lang");
+    const sharedFs=localStorage.getItem("dixonary-font-size");
+    if(sharedLang==="zh"||sharedLang==="en") state.lang=sharedLang;
+    else if(s.lang==="zh"||s.lang==="en") state.lang=s.lang;
+    if(["s","m","l"].includes(sharedFs)) state.fs=sharedFs;
+    else if(["s","m","l"].includes(s.fs)) state.fs=s.fs;
+    localStorage.setItem("dixonary-lang",state.lang);
+    localStorage.setItem("dixonary-font-size",state.fs);
     if(typeof s.offset==="number") state.offset=Math.max(-45,Math.min(45,s.offset));
     if(typeof s.fov==="number") state.fov=Math.max(40,Math.min(90,s.fov));
     if([5,10,20,40].includes(s.rangeKm)) state.rangeKm=s.rangeKm;
@@ -353,6 +358,8 @@ function loadSettings(){
 }
 function saveSettings(){
   try{
+    localStorage.setItem("dixonary-lang",state.lang);
+    localStorage.setItem("dixonary-font-size",state.fs);
     localStorage.setItem(SETTINGS_KEY,JSON.stringify({
       lang:state.lang,fs:state.fs,offset:state.offset,fov:state.fov,
       rangeKm:state.rangeKm,famousOnly:state.famousOnly,minHeight:state.minHeight,
